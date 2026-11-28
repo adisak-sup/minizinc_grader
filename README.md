@@ -32,7 +32,10 @@ DJANGO_DEBUG=1 JUDGE_BACKEND=local .venv/bin/python manage.py migrate
 - **Rejudge**: Admin → Problems/Submissions → action "Rejudge"
 - **Backup**: cron ทุกวัน 03:30 → `/srv/grader/backups/` (เก็บ 14 วัน) — copy ออกนอกเครื่องเป็นระยะ:
   `scp grader:/srv/grader/backups/*.sql.gz ~/grader-backups/`
-- **Deploy** (ก่อนมี CI): `tools/ship_local_build.sh` — ถูกยกเลิกอัตโนมัติถ้ามี deadline ภายใน 6 ชม. หรือมีงานในคิว (`FORCE=1` เพื่อข้าม)
+- **Deploy อัตโนมัติ**: push เข้า `main` → GitHub Actions: test → build image ขึ้น GHCR → สั่ง `deploy.sh <sha>` บน server ผ่าน SSM
+  (role `github-deploy-minizinc-grader` ทำได้แค่สั่งเครื่องนี้, ไม่มี key ใน GitHub)
+  - ถูกยกเลิกอัตโนมัติถ้ามี deadline ภายใน 6 ชม. หรือมีงานในคิว → ถ้าจำเป็นจริง: Actions → ci → Run workflow → ติ๊ก force
+  - deploy มือแบบ build บน server (สำรอง): `tools/ship_local_build.sh`
 - **บัญชี admin แรก**: `ssh -t grader 'cd /srv/grader && docker compose --env-file .env --env-file .deploy.env exec web python manage.py createsuperuser'`
   → login ที่หน้าแรก → เมนู 2FA ตั้งแอป authenticator → เข้า `/admin/login/` ด้วยรหัสผ่าน + รหัส 6 หลัก
 

@@ -35,7 +35,10 @@ dc up -d --remove-orphans
 
 for i in $(seq 1 30); do
   if dc exec -T web python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)" 2>/dev/null; then
-    echo "deployed $APP"; exit 0
+    echo "deployed $APP"
+    # each release is ~1 GB of images on a 20 GB disk; older ones can be re-pulled for a rollback
+    docker image prune -af --filter until=168h >/dev/null || true
+    exit 0
   fi
   sleep 2
 done
