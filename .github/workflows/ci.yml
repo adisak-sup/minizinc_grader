@@ -1,6 +1,6 @@
 # Test → build images to GHCR → deploy to EC2 through SSM (no SSH key in GitHub; DESIGN 8A.2 / 8B).
 # One-time setup (AWS console): IAM OIDC provider token.actions.githubusercontent.com, and a role that
-# trusts adisak-sup/minizinc_grader main and may only ssm:SendCommand (AWS-RunShellScript) on the grader instance.
+# trusts adisak-sup/minizinc_grader main (OIDC sub uses immutable ids: repo:adisak-sup@94952295/minizinc_grader@1475337129:ref:refs/heads/main) and may only ssm:SendCommand (AWS-RunShellScript) on the grader instance.
 # Repo settings → Variables: AWS_DEPLOY_ROLE_ARN, GRADER_INSTANCE_ID (not secret: the role trusts only this repo).
 name: ci
 on:
@@ -21,8 +21,8 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: '3.12'}
       - name: Install MiniZinc 2.11.0 (for judge tests)
         run: |
@@ -47,16 +47,16 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: {contents: read, packages: write}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
         with: {registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}'}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
           build-args: GIT_SHA=${{ github.sha }}
           tags: ghcr.io/${{ github.repository_owner }}/minizinc-grader:${{ github.sha }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: runner
           push: true
@@ -69,8 +69,8 @@ jobs:
     permissions: {id-token: write, contents: read}
     concurrency: deploy
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-southeast-2
