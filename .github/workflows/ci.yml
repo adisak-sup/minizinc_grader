@@ -1,6 +1,6 @@
 # Test → build images to GHCR → deploy to EC2 through SSM (no SSH key in GitHub; DESIGN 8A.2 / 8B).
 # One-time setup (AWS console): IAM OIDC provider token.actions.githubusercontent.com, and a role that
-# trusts this repo's main branch and may only ssm:SendCommand (AWS-RunShellScript) on the grader instance.
+# trusts adisak-sup/minizinc_grader main and may only ssm:SendCommand (AWS-RunShellScript) on the grader instance.
 # Repo settings → Variables: AWS_DEPLOY_ROLE_ARN, GRADER_INSTANCE_ID (not secret: the role trusts only this repo).
 name: ci
 on:
@@ -32,10 +32,14 @@ jobs:
           # bundle libraries only for minizinc itself (they would break python/ssl if set globally)
           printf '#!/bin/sh\nLD_LIBRARY_PATH=/opt/minizinc/lib exec /opt/minizinc/bin/minizinc "$@"\n' | sudo tee /usr/local/bin/minizinc
           sudo chmod +x /usr/local/bin/minizinc
+          # the bundled gecode links Qt (gist): same runtime libs as runner/Dockerfile
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libgl1 libegl1 libfontconfig1
           minizinc --version
+          printf 'var 1..3: x; constraint x > 1; solve minimize x;\n' > /tmp/t.mzn
+          for s in gecode chuffed cp-sat; do echo "== $s"; QT_QPA_PLATFORM=offscreen minizinc --solver $s /tmp/t.mzn; done
       - run: pip install -r requirements.txt
-      - run: python manage.py test core
-        env: {DJANGO_DEBUG: '1'}
+      - run: python manage.py test core -v 2
+        env: {DJANGO_DEBUG: '1', QT_QPA_PLATFORM: offscreen}
 
   build:
     needs: test
