@@ -1,0 +1,9 @@
+.venv
+.git
+db.sqlite3
+staticfiles
+.env
+backups
+deploy
+runner
+DESIGN.md

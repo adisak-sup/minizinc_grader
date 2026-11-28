@@ -1,0 +1,22 @@
+{% extends 'core/base.html' %}
+{% block content %}
+{% for a in news %}<div class="card"><h2>{{ a.title }}</h2><div class="muted">{{ a.published_at|date:"j M Y H:i" }}</div>{{ a.body|linebreaks }}</div>{% endfor %}
+{% for week, items in weeks %}
+<div class="card">
+  <h2>{{ week }}</h2>
+  <div class="table-scroll"><table>
+    <tr><th>โจทย์</th><th class="hide-sm">กำหนดส่ง</th><th class="num">คะแนน</th></tr>
+    {% for it in items %}
+    <tr>
+      <td><a href="{% url 'problem' it.p.code %}">{{ it.p.title }}</a> <span class="muted">{{ it.p.code }}</span>
+          {% if not it.p.is_published %}<span class="badge">draft</span>{% endif %}</td>
+      <td class="hide-sm">{% if it.due %}{{ it.due|date:"D j M H:i" }}{% if it.due < now %} <span class="badge b-FAIL">เลยกำหนด</span>{% endif %}{% else %}—{% endif %}</td>
+      <td class="num">{% if it.best is not None %}{{ it.best }}{% else %}<span class="muted">ยังไม่ส่ง</span>{% endif %} / {{ it.p.max_score|floatformat:"-2" }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% empty %}
+<div class="card">ยังไม่มีโจทย์ที่เปิด</div>
+{% endfor %}
+{% endblock %}

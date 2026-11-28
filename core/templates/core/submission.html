@@ -1,0 +1,43 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block title %}ผลตรวจ {{ sub.problem.code }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'problem' sub.problem.code %}">← {{ sub.problem.title }}</a></p>
+<h1>ผลตรวจ</h1>
+<div class="muted">{% if staff %}{{ sub.user }} · {% endif %}ส่งเมื่อ {{ sub.submitted_at|date:"j M Y H:i:s" }} · โจทย์ v{{ sub.problem_version }}
+  · <a href="{% url 'submission_code' sub.pk %}">ดาวน์โหลดโค้ด</a></div>
+
+<div class="card">
+  <div class="row">
+    <span class="badge b-{{ sub.status }}">{{ sub.get_status_display }}</span>
+    {% if sub.final_score is not None %}<strong>{{ sub.final_score }} / {{ sub.problem.max_score|floatformat:"-2" }}</strong>
+      {% if sub.is_late and sub.final_score != sub.score %}<span class="muted">(ก่อนหักส่งช้า {{ sub.score }})</span>{% endif %}
+      {% if starred %}<span class="star">★ ครั้งที่นับคะแนน</span>{% endif %}{% endif %}
+    {% if pending %}<span id="queue-pos" class="muted">{% if queue_pos %}ลำดับในคิว: {{ queue_pos }}{% else %}กำลังตรวจ…{% endif %}</span>
+      <span id="poll" data-url="{% url 'submission_status' sub.pk %}"></span>{% endif %}
+  </div>
+  {% if sub.judge_message %}<p class="muted">{{ sub.judge_message }}</p>{% endif %}
+</div>
+
+{% for r in results %}
+<div class="card">
+  <div class="row">
+    <h2 style="margin:0">{{ r.test_name }}</h2>
+    {% if not r.is_public %}<span class="badge">ซ่อน</span>{% endif %}
+    <span class="badge b-{{ r.status }}">{{ r.status }}</span>
+    <span>{{ r.score }} / {{ r.max_score }}</span>
+    {% if r.solve_time_ms is not None %}<span class="muted">{{ r.solve_time_ms }} ms</span>{% endif %}
+  </div>
+  {% if r.is_public or staff %}
+    {% if r.command %}<pre>{{ r.command }}</pre>{% endif %}
+    {% if r.checker_output %}<pre>{{ r.checker_output }}</pre>{% endif %}
+  {% else %}
+    <p class="muted">test ซ่อน: แสดงเฉพาะสถานะและคะแนน</p>
+  {% endif %}
+  {% if staff and r.stderr_excerpt %}<details><summary class="muted">stderr (เห็นเฉพาะ staff)</summary><pre>{{ r.stderr_excerpt }}</pre></details>{% endif %}
+</div>
+{% endfor %}
+
+<details class="card"><summary>โค้ดที่ส่ง</summary><pre>{{ sub.code }}</pre></details>
+{% endblock %}
+{% block scripts %}{% if pending %}<script src="{% static 'core/poll.js' %}"></script>{% endif %}{% endblock %}

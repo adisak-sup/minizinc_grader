@@ -1,0 +1,12 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="card login">
+  <h1>เข้าสู่ระบบ</h1>
+  <form method="post" class="stack">{% csrf_token %}
+    {{ form.username.label_tag }} {{ form.username }}
+    {{ form.password.label_tag }} {{ form.password }}
+    <button class="primary">เข้าสู่ระบบ</button>
+  </form>
+</div>
+{% endblock %}
+{% block footer %}{% endblock %}

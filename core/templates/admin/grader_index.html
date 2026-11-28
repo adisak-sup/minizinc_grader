@@ -1,0 +1,15 @@
+{% extends "admin/index.html" %}
+{% block content %}
+<div class="module" style="margin-bottom:20px">
+  <h2>เครื่องมือ</h2>
+  <table style="width:100%">
+    <tr><th>คิว</th><td>รอ {{ queue.queued }} · กำลังตรวจ {{ queue.running }} · ขัดข้อง {{ queue.errors }} · ส่งใน 24 ชม. {{ queue.today }}
+      — <a href="{% url 'admin:core_submission_changelist' %}?status__exact=queued">ดูคิว</a></td></tr>
+    {% if user.is_superuser %}
+    <tr><th>คะแนน</th><td><a href="{% url 'admin:export_scores' %}">Export คะแนน (CSV)</a></td></tr>
+    <tr><th>ผู้ใช้</th><td><a href="{% url 'admin:import_users' %}">Import รายชื่อ (CSV)</a></td></tr>
+    {% endif %}
+  </table>
+</div>
+{{ block.super }}
+{% endblock %}

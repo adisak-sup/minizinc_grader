@@ -1,0 +1,12 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<h1>คะแนนของฉัน</h1>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>สัปดาห์</th><th>โจทย์</th><th class="num">คะแนน</th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.p.week.number }}</td><td><a href="{% url 'problem' r.p.code %}">{{ r.p.title }}</a></td>
+      <td class="num">{{ r.best|default_if_none:"—" }} / {{ r.p.max_score|floatformat:"-2" }}</td></tr>
+  {% endfor %}
+  <tr><th colspan="2">รวม</th><th class="num">{{ total }} / {{ max_total|floatformat:"-2" }}</th></tr>
+</table></div></div>
+{% endblock %}

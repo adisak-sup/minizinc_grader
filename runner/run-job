@@ -1,0 +1,6 @@
+#!/bin/sh
+# Unpack the job's files (a tar on stdin) into the tmpfs work dir, then run the given command.
+set -eu
+cd /work
+tar -x -f - --no-same-owner --no-same-permissions
+LD_LIBRARY_PATH=/opt/minizinc/lib exec "$@"

@@ -1,0 +1,17 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="card login">
+  <h1>ยืนยันตัวตน 2 ขั้น (admin)</h1>
+  {% if done %}
+    <p>เปิดใช้แล้ว — เข้าหน้า admin ที่ <a href="{% url 'admin:login' %}">/admin/login/</a> ด้วยรหัสผ่าน + รหัส 6 หลักจากแอป</p>
+  {% else %}
+    <p class="muted">เพิ่มบัญชีในแอป authenticator (Google/Microsoft Authenticator) ด้วยการพิมพ์ key นี้ (ชนิด time-based)</p>
+    <pre>{{ key }}</pre>
+    <p class="muted"><a href="{{ url }}">เปิดในแอปบนมือถือ</a></p>
+    <form method="post" class="stack">{% csrf_token %}
+      {{ form.token.label_tag }} {{ form.token }}
+      <button class="primary">ยืนยัน</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

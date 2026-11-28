@@ -1,0 +1,5 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>CSV ต้องมีหัวตาราง: <code>email,student_id,full_name,section</code> (เพิ่มคอลัมน์ <code>role</code> = student/ta/admin ได้) — คนที่มีอยู่แล้วจะถูกปรับปรุงตามอีเมล ถ้ามีแถวผิดจะไม่นำเข้าเลยทั้งไฟล์</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<input type="submit" value="Import"></form>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ problem.title }}{% endblock %}
+{% block content %}
+<h1>{{ problem.title }}</h1>
+<div class="muted">{{ problem.week }} · {{ problem.code }} · เต็ม {{ problem.max_score|floatformat:"-2" }} คะแนน
+  {% if best is not None %}· ได้ <strong>{{ best }}</strong> (นับครั้งที่ดีที่สุด){% endif %}</div>
+
+<div class="card">
+  <h2>กำหนดส่งและการตรวจ</h2>
+  <table>
+    <tr><th>ชื่อไฟล์ที่ส่ง</th><td><code>{{ problem.required_filename }}</code></td></tr>
+    <tr><th>กำหนดส่ง</th><td>{{ due|date:"l j F Y H:i"|default:"—" }}{% if close and close != due %} <span class="muted">(ส่งช้าได้ถึง {{ close|date:"j M H:i" }}{% if problem.late_penalty_pct %} หัก {{ problem.late_penalty_pct }}%{% endif %})</span>{% endif %}</td></tr>
+    <tr><th>test</th><td>{{ n_tests }} ชุด{% if n_hidden %} (ซ่อน {{ n_hidden }} ชุด){% endif %}</td></tr>
+    <tr><th>ส่งแล้ว</th><td>{{ used }}{% if problem.max_submissions %} / {{ problem.max_submissions }}{% endif %} ครั้ง · เว้นระยะ {{ problem.cooldown_sec }} วินาที</td></tr>
+  </table>
+  <p class="muted">คำสั่งที่ใช้ตรวจ (MiniZinc {{ MINIZINC_VERSION }}) — รันบนเครื่องตัวเองได้ด้วยคำสั่งเดียวกัน</p>
+  {% for c in commands %}<pre>{{ c }}</pre>{% endfor %}
+  <div class="row">
+    {% if problem.starter %}<a href="{% url 'problem_starter' problem.code %}">ดาวน์โหลดไฟล์เริ่มต้น</a>{% endif %}
+    {% for t in public_tests %}<a href="{% url 'problem_test' problem.code t.name %}">{{ t.data_filename }}</a>{% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>ส่งงาน</h2>
+  {% if accepting or user.is_staff %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <p><input type="file" name="file" accept=".mzn"></p>
+    <p class="muted">หรือวางโค้ดในกล่องนี้ (ถ้าเลือกไฟล์ จะใช้ไฟล์)</p>
+    <textarea name="code" spellcheck="false" placeholder="% วางโค้ด MiniZinc ที่นี่"></textarea>
+    <p><button class="primary">ส่ง</button></p>
+  </form>
+  {% else %}<p>ปิดรับแล้ว</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>ประวัติการส่ง</h2>
+  <div class="table-scroll"><table>
+    <tr><th>เวลา</th><th>สถานะ</th><th class="num">คะแนน</th><th></th></tr>
+    {% for s in submissions %}
+    <tr>
+      <td>{{ s.submitted_at|date:"j M H:i:s" }}{% if s.is_late %} <span class="badge b-PARTIAL">ส่งช้า</span>{% endif %}</td>
+      <td><span class="badge b-{{ s.status }}">{{ s.get_status_display }}</span></td>
+      <td class="num">{% if s.pk in starred %}<span class="star" title="ครั้งที่นับคะแนน">★</span> {% endif %}{{ s.final_score|default_if_none:"—" }}</td>
+      <td><a href="{% url 'submission' s.pk %}">ดูผล</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="4" class="muted">ยังไม่เคยส่ง</td></tr>{% endfor %}
+  </table></div>
+</div>
+
+{% if statement %}<div class="card statement">{{ statement }}</div>{% endif %}
+{% endblock %}

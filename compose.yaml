@@ -1,0 +1,63 @@
+# Production stack (DESIGN 8). Secrets come from .env (chmod 600, never in git).
+name: grader
+
+x-app: &app
+  image: ${GRADER_IMAGE:-minizinc-grader:local}
+  env_file: .env
+  environment:
+    POSTGRES_HOST: db
+    RUNNER_IMAGE: ${RUNNER_IMAGE:-minizinc-grader-runner:local}
+  restart: unless-stopped
+  depends_on:
+    db: {condition: service_healthy}
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-grader}
+      POSTGRES_USER: ${POSTGRES_USER:-grader}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+    mem_limit: 300m
+
+  web:
+    <<: *app
+    mem_limit: 400m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 15s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: ["python", "manage.py", "worker"]
+    # only the worker may start sandbox containers: the Docker socket is root-equivalent
+    volumes: [/var/run/docker.sock:/var/run/docker.sock]
+    group_add: ["${DOCKER_GID:-988}"]
+    deploy: {replicas: 2}
+    stop_grace_period: 5m
+    mem_limit: 200m
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
